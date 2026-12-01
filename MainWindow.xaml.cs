@@ -221,7 +221,7 @@ public partial class MainWindow : Window,INotifyPropertyChanged
         {
             await Dispatcher.InvokeAsync(()=>{},System.Windows.Threading.DispatcherPriority.Render);
             if(!IsLoaded) return;
-            if(ThemeManager.LoadFonts(runtime) is {} notice) MessageBox.Show(this,notice,"Font settings",MessageBoxButton.OK,MessageBoxImage.Information);
+            if(ThemeManager.LoadFonts(runtime,"display scaling change") is {} notice) MessageBox.Show(this,notice,"Font settings",MessageBoxButton.OK,MessageBoxImage.Information);
         }
         finally {checkingDisplayScale=false;}
     }

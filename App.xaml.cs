@@ -59,8 +59,14 @@ public partial class App : Application
             if(upgradeBackup is not null) runtime.Log.Append("7.2.4 database upgraded. Backup ZIP: "+upgradeBackup);
             var handStyles = (ClockHandStyle[])FindResource("ClockHandCatalog");
             Resources["SelectedClockHands"] = handStyles.FirstOrDefault(style => style.Id == runtime.ClockHandStyleId) ?? handStyles[0];
-            var window=new MainWindow(runtime); MainWindow=window; window.Show(); splash.Close();
-            if(ThemeManager.LoadFonts(runtime) is {} fontNotice) MessageBox.Show(window,fontNotice,"Font settings",MessageBoxButton.OK,MessageBoxImage.Information);
+            var window=new MainWindow(runtime);
+            MainWindow=window;
+            // Create the window's native handle for DPI measurements before showing its contents.
+            new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+            var fontNotice=ThemeManager.LoadFonts(runtime);
+            window.Show();
+            splash.Close();
+            if(fontNotice is not null) MessageBox.Show(window,fontNotice,"Font settings",MessageBoxButton.OK,MessageBoxImage.Information);
         }
         catch(Exception error) { MessageBox.Show("The application could not start: "+error.Message+"\n\nCheck that the portable folder is writable and another instance is not using it.",ProductTitle+" - Startup"); Shutdown(1); }
     }

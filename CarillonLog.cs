@@ -22,9 +22,9 @@ public sealed class CarillonLog(string baseDirectory)
         lock(sync) return File.Exists(FilePath)?File.ReadAllLines(FilePath).Select(Parse).ToList():[];
     }
     public int Count(DateTime day)=>Read().Count(e=>e.Timestamp?.Date==day.Date&&e.Event.StartsWith("Played Song: ",StringComparison.Ordinal));
-    public void Append(string message)
+    public void Append(string message, bool includeWhenPlaybackLoggingIsOff=false)
     {
-        if(!Enabled) return;
+        if(!Enabled&&!includeWhenPlaybackLoggingIsOff) return;
         lock(sync) { Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!); File.AppendAllText(FilePath,DateTime.Now.ToString("MM/dd/yyyy HH:mm:ss",CultureInfo.InvariantCulture)+" - "+message.Replace('\r',' ').Replace('\n',' ')+Environment.NewLine); }
     }
     public void Trim(DateTime now)

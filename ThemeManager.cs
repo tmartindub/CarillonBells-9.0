@@ -162,7 +162,7 @@ public static class ThemeManager
                 {
                     ((TabControl)admin.FindName("Pages")).SelectedItem=tab;
                     Review(admin,tab.Header.ToString()!,adminWidth,adminHeight);
-                    if(tab.Tag?.ToString()=="Groups"&&admin.Groups.GetChanges() is not null) throw new InvalidOperationException("The group date preview created pending edits; font changes were not applied.");
+                    if(tab.Tag?.ToString()=="Groups"&&admin.GroupsDirty) throw new InvalidOperationException("The group date preview created pending edits; font changes were not applied.");
                     if(tab.Tag?.ToString()=="Email")
                     {
                         var show=(CheckBox)admin.FindName("ShowPassword");show.IsChecked=true;admin.ShowPasswordClick(show,new RoutedEventArgs());
@@ -188,21 +188,41 @@ public static class ThemeManager
         finally {if(File.Exists(temporary))File.Delete(temporary);}
         SetFontResources(Application.Current.Resources,family,size);CurrentFontFamily=family;CurrentFontSize=size;
     }
-    public static string? LoadFonts(CarillonRuntime runtime)
+    public static string? LoadFonts(CarillonRuntime runtime,string trigger="startup")
     {
         var path=Path.Combine(runtime.BaseDirectory,"data","fonts.json");
-        if(!File.Exists(path)) return null;
+        string? family=null;
+        double? size=null;
+        string notice;
         try
         {
-            using var saved=JsonDocument.Parse(File.ReadAllText(path));var family=saved.RootElement.GetProperty("Family").GetString()??"Original";var size=saved.RootElement.GetProperty("Size").GetDouble();
-            if(family=="Original"&&size==18) {SetFontResources(Application.Current.Resources,"Original",18);CurrentFontFamily="Original";CurrentFontSize=18;return null;}
-            var failures=CheckFonts(runtime,family,size);
-            if(failures.Count>0) {SetFontResources(Application.Current.Resources,"Original",18);CurrentFontFamily="Original";CurrentFontSize=18;return "Saved font did not pass this computer's layout check. Original appearance restored. Open System → Font settings to review.\n"+failures[0];}
-            SetFontResources(Application.Current.Resources,family,size);CurrentFontFamily=family;CurrentFontSize=size;
-            return null;
+            string contents;
+            try { contents=File.ReadAllText(path); }
+            catch(Exception error) when(error is FileNotFoundException or DirectoryNotFoundException) { return null; }
+            using var saved=JsonDocument.Parse(contents);
+            family=saved.RootElement.GetProperty("Family").GetString();
+            size=saved.RootElement.GetProperty("Size").GetDouble();
+            if(family is null) throw new ArgumentException("The saved font family is missing.");
+            List<string> failures=family=="Original"&&size==18 ? [] : CheckFonts(runtime,family,size.Value);
+            if(failures.Count==0)
+            {
+                SetFontResources(Application.Current.Resources,family,size.Value);
+                CurrentFontFamily=family;
+                CurrentFontSize=size.Value;
+                return null;
+            }
+            notice="Saved font did not pass this computer's layout check. Original appearance restored. Open System → Font settings to review.\n"+failures[0];
         }
         catch(Exception error) when(error is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException or KeyNotFoundException)
-        {SetFontResources(Application.Current.Resources,"Original",18);CurrentFontFamily="Original";CurrentFontSize=18;return "Saved font could not be used. Original appearance restored. "+error.Message;}
+        { notice="Saved font could not be used. Original appearance restored. "+error.Message; }
+        SetFontResources(Application.Current.Resources,"Original",18);
+        CurrentFontFamily="Original";
+        CurrentFontSize=18;
+        var choice=family is not null&&size is not null ? $" ({family}, size {size})" : "";
+        try { runtime.Log.Append($"Font fallback at {trigger}{choice}: {notice}",includeWhenPlaybackLoggingIsOff:true); }
+        catch(Exception error) when(error is IOException or UnauthorizedAccessException)
+        { notice+="\nThe fallback reason could not be written to the log: "+error.Message; }
+        return notice;
     }
     public static CarillonPalette CurrentPalette { get; private set; } = new() {Name="Porcelain Blue"};
     private static Color Parse(string text)

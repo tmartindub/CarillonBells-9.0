@@ -581,9 +581,26 @@ public static class RegressionTests
                 }
                 finally {purposeWindow.Close();}
                 ThemeManager.SaveFonts(scratch,"Arial",14);
-                check("Validated font preferences persist beside the portable app",File.Exists(Path.Combine(scratch,"data","fonts.json"))&&ThemeManager.LoadFonts(runtime) is null&&ThemeManager.CurrentFontFamily=="Arial"&&ThemeManager.CurrentFontSize==14);
-                File.WriteAllText(Path.Combine(scratch,"data","fonts.json"),"{\"Family\":\"Unknown font\",\"Size\":80}");
-                check("Invalid saved fonts restore defaults with an explanation",ThemeManager.LoadFonts(runtime) is not null&&ThemeManager.CurrentFontFamily=="Original"&&ThemeManager.CurrentFontSize==18);
+                var fontPath=Path.Combine(scratch,"data","fonts.json");
+                var savedFont=File.ReadAllText(fontPath);
+                ThemeManager.SaveFonts(scratch,"Original",18);
+                File.WriteAllText(fontPath,savedFont);
+                check("Validated font preferences restore over the initial Original appearance",ThemeManager.LoadFonts(runtime) is null&&ThemeManager.CurrentFontFamily=="Arial"&&ThemeManager.CurrentFontSize==14);
+                var playbackLogging=runtime.Log.Enabled;
+                try
+                {
+                    runtime.Log.Enabled=false;
+                    const string oversizedFont="{\"Family\":\"Verdana\",\"Size\":20}";
+                    File.WriteAllText(fontPath,oversizedFont);
+                    var layoutNotice=ThemeManager.LoadFonts(runtime);
+                    check("Startup rechecks a saved font and preserves the preference on layout fallback",
+                        layoutNotice?.Contains("layout check")==true&&ThemeManager.CurrentFontFamily=="Original"&&ThemeManager.CurrentFontSize==18&&File.ReadAllText(fontPath)==oversizedFont);
+                    check("Font layout fallback is logged even when playback logging is off",
+                        runtime.Log.Read().Any(entry=>entry.Event.StartsWith("Font fallback at startup (Verdana, size 20):")&&entry.Event.Contains("layout check")));
+                    File.WriteAllText(fontPath,"{\"Family\":\"Unknown font\",\"Size\":80}");
+                    check("Invalid saved fonts restore defaults with an explanation",ThemeManager.LoadFonts(runtime) is not null&&ThemeManager.CurrentFontFamily=="Original"&&ThemeManager.CurrentFontSize==18);
+                }
+                finally { runtime.Log.Enabled=playbackLogging; }
                 runtime.SetSchedule(false);clockNow=new DateTime(2027,1,2,0,16,0);runtime.EvaluateCurrentTime();
                 check("Annual liturgical maintenance synchronizes both Ash Wednesday dates",repository.Settings()["ash_wed_begin"].ToString()=="2027-02-10"&&repository.Settings()["ash_wed_end"].ToString()=="2027-02-10");
                 runtime.Settings["silence_enabled"]=1;
