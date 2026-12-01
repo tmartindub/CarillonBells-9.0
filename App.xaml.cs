@@ -53,17 +53,14 @@ public partial class App : Application
 
             var repository=new CarillonRepository(database); repository.EnsureCompatibleSchema(backupInDatabaseFolder:true); ThemeManager.Load(repository);
             var splash=new SplashWindow(); splash.Show();
-            await Task.Delay(900);
             var migrationReview=upgradeRequired||e.Args.Contains("--migration-review");
             var runtime=new CarillonRuntime(repository,root,Dispatcher,e.Args.Contains("--evaluation"),migrationReview:migrationReview);
             if(upgradeBackup is not null) runtime.Log.Append("7.2.4 database upgraded. Backup ZIP: "+upgradeBackup);
             var handStyles = (ClockHandStyle[])FindResource("ClockHandCatalog");
             Resources["SelectedClockHands"] = handStyles.FirstOrDefault(style => style.Id == runtime.ClockHandStyleId) ?? handStyles[0];
+            var fontNotice=ThemeManager.LoadFonts(runtime);
             var window=new MainWindow(runtime);
             MainWindow=window;
-            // Create the window's native handle for DPI measurements before showing its contents.
-            new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
-            var fontNotice=ThemeManager.LoadFonts(runtime);
             window.Show();
             splash.Close();
             if(fontNotice is not null) MessageBox.Show(window,fontNotice,"Font settings",MessageBoxButton.OK,MessageBoxImage.Information);

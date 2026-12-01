@@ -19,7 +19,6 @@ public partial class MainWindow : Window,INotifyPropertyChanged
     private string originalFingerprint="";
     private bool editSession,resumeSchedule,selecting,volumeUpdating;
     private ClockWindow? clock;
-    private bool checkingDisplayScale;
     public ObservableCollection<Song> Songs { get; private set; } = [];
     public ObservableCollection<string> ScheduleRows { get; } = [];
     public Song? SelectedSong
@@ -213,18 +212,6 @@ public partial class MainWindow : Window,INotifyPropertyChanged
         catch(Exception error) { ShowError(error); }
     }
     private void ExitClick(object sender,RoutedEventArgs e)=>Close();
-    private async void DisplayScaleChanged(object sender,DpiChangedEventArgs e)
-    {
-        if(appearancePreview||checkingDisplayScale||!IsLoaded) return;
-        checkingDisplayScale=true;
-        try
-        {
-            await Dispatcher.InvokeAsync(()=>{},System.Windows.Threading.DispatcherPriority.Render);
-            if(!IsLoaded) return;
-            if(ThemeManager.LoadFonts(runtime,"display scaling change") is {} notice) MessageBox.Show(this,notice,"Font settings",MessageBoxButton.OK,MessageBoxImage.Information);
-        }
-        finally {checkingDisplayScale=false;}
-    }
     private void ShowError(Exception error) { runtime.Fail(error.Message); MessageBox.Show(this,error.Message,"Carillon"); }
     private void WindowClosing(object? sender,CancelEventArgs e) { if(appearancePreview) return; if(!ConfirmEdits()) { e.Cancel=true; return; } clock?.Close(); runtime.Changed-=UpdateStatus; runtime.Audio.Changed-=UpdateVolume; runtime.Dispose(); }
 }

@@ -188,12 +188,11 @@ public static class ThemeManager
         finally {if(File.Exists(temporary))File.Delete(temporary);}
         SetFontResources(Application.Current.Resources,family,size);CurrentFontFamily=family;CurrentFontSize=size;
     }
-    public static string? LoadFonts(CarillonRuntime runtime,string trigger="startup")
+    public static string? LoadFonts(CarillonRuntime runtime)
     {
         var path=Path.Combine(runtime.BaseDirectory,"data","fonts.json");
         string? family=null;
         double? size=null;
-        string notice;
         try
         {
             string contents;
@@ -203,26 +202,24 @@ public static class ThemeManager
             family=saved.RootElement.GetProperty("Family").GetString();
             size=saved.RootElement.GetProperty("Size").GetDouble();
             if(family is null) throw new ArgumentException("The saved font family is missing.");
-            List<string> failures=family=="Original"&&size==18 ? [] : CheckFonts(runtime,family,size.Value);
-            if(failures.Count==0)
-            {
-                SetFontResources(Application.Current.Resources,family,size.Value);
-                CurrentFontFamily=family;
-                CurrentFontSize=size.Value;
-                return null;
-            }
-            notice="Saved font did not pass this computer's layout check. Original appearance restored. Open System → Font settings to review.\n"+failures[0];
+            // Apply checked font validates every page before saving. Startup restores that choice.
+            SetFontResources(Application.Current.Resources,family,size.Value);
+            CurrentFontFamily=family;
+            CurrentFontSize=size.Value;
+            return null;
         }
-        catch(Exception error) when(error is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException or KeyNotFoundException)
-        { notice="Saved font could not be used. Original appearance restored. "+error.Message; }
-        SetFontResources(Application.Current.Resources,"Original",18);
-        CurrentFontFamily="Original";
-        CurrentFontSize=18;
-        var choice=family is not null&&size is not null ? $" ({family}, size {size})" : "";
-        try { runtime.Log.Append($"Font fallback at {trigger}{choice}: {notice}",includeWhenPlaybackLoggingIsOff:true); }
-        catch(Exception error) when(error is IOException or UnauthorizedAccessException)
-        { notice+="\nThe fallback reason could not be written to the log: "+error.Message; }
-        return notice;
+        catch(Exception error) when(error is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            SetFontResources(Application.Current.Resources,"Original",18);
+            CurrentFontFamily="Original";
+            CurrentFontSize=18;
+            var notice="Saved font could not be used. Original appearance restored. "+error.Message;
+            var choice=family is not null&&size is not null ? $" ({family}, size {size})" : "";
+            try { runtime.Log.Append($"Font fallback at startup{choice}: {notice}",includeWhenPlaybackLoggingIsOff:true); }
+            catch(Exception logError) when(logError is IOException or UnauthorizedAccessException)
+            { notice+="\nThe fallback reason could not be written to the log: "+logError.Message; }
+            return notice;
+        }
     }
     public static CarillonPalette CurrentPalette { get; private set; } = new() {Name="Porcelain Blue"};
     private static Color Parse(string text)

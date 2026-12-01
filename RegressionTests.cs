@@ -585,20 +585,22 @@ public static class RegressionTests
                 var savedFont=File.ReadAllText(fontPath);
                 ThemeManager.SaveFonts(scratch,"Original",18);
                 File.WriteAllText(fontPath,savedFont);
-                check("Validated font preferences restore over the initial Original appearance",ThemeManager.LoadFonts(runtime) is null&&ThemeManager.CurrentFontFamily=="Arial"&&ThemeManager.CurrentFontSize==14);
+                check("Validated font preferences restore over the initial Original appearance",
+                    ThemeManager.LoadFonts(runtime) is null&&ThemeManager.CurrentFontFamily=="Arial"&&ThemeManager.CurrentFontSize==14&&
+                    ((FontFamily)Application.Current.Resources["BodyFontFamily"]).Source=="Arial"&&
+                    ((FontFamily)Application.Current.Resources["HeadingFontFamily"]).Source=="Arial"&&
+                    (double)Application.Current.Resources["UiFontSize18"]==14);
                 var playbackLogging=runtime.Log.Enabled;
                 try
                 {
                     runtime.Log.Enabled=false;
-                    const string oversizedFont="{\"Family\":\"Verdana\",\"Size\":20}";
-                    File.WriteAllText(fontPath,oversizedFont);
-                    var layoutNotice=ThemeManager.LoadFonts(runtime);
-                    check("Startup rechecks a saved font and preserves the preference on layout fallback",
-                        layoutNotice?.Contains("layout check")==true&&ThemeManager.CurrentFontFamily=="Original"&&ThemeManager.CurrentFontSize==18&&File.ReadAllText(fontPath)==oversizedFont);
-                    check("Font layout fallback is logged even when playback logging is off",
-                        runtime.Log.Read().Any(entry=>entry.Event.StartsWith("Font fallback at startup (Verdana, size 20):")&&entry.Event.Contains("layout check")));
-                    File.WriteAllText(fontPath,"{\"Family\":\"Unknown font\",\"Size\":80}");
-                    check("Invalid saved fonts restore defaults with an explanation",ThemeManager.LoadFonts(runtime) is not null&&ThemeManager.CurrentFontFamily=="Original"&&ThemeManager.CurrentFontSize==18);
+                    const string invalidSize="{\"Family\":\"Arial\",\"Size\":80}";
+                    File.WriteAllText(fontPath,invalidSize);
+                    var notice=ThemeManager.LoadFonts(runtime);
+                    check("Invalid saved fonts restore defaults and preserve the preference",
+                        notice?.Contains("14 through 20")==true&&ThemeManager.CurrentFontFamily=="Original"&&ThemeManager.CurrentFontSize==18&&File.ReadAllText(fontPath)==invalidSize);
+                    check("The specific font fallback reason is logged even when playback logging is off",
+                        runtime.Log.Read().Any(entry=>entry.Event.StartsWith("Font fallback at startup (Arial, size 80):")&&entry.Event.Contains("14 through 20")));
                 }
                 finally { runtime.Log.Enabled=playbackLogging; }
                 runtime.SetSchedule(false);clockNow=new DateTime(2027,1,2,0,16,0);runtime.EvaluateCurrentTime();
