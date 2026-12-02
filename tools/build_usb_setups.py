@@ -8,11 +8,13 @@ import argparse
 import json
 import subprocess
 import zipfile
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--builder', type=Path, default=Path('C:/New Delphi Projects/Package Studio Pro/bin/WIPBuild.exe'))
 args = parser.parse_args()
+version = ET.parse(root/'CarillonBells.csproj').findtext('./PropertyGroup/Version')
 
 for runtime, folder in [('win-x86', '32-bit'), ('win-x64', '64-bit')]:
     for kind in ['New_Install', 'Upgrade']:
@@ -28,6 +30,7 @@ for runtime, folder in [('win-x86', '32-bit'), ('win-x64', '64-bit')]:
         project_path = root/'tools/package-projects'/(stem+'.wiproj')
         project = json.loads(project_path.read_text(encoding='utf-8-sig'))
         project['productName'] = 'Westminster Chimes and Carillon Bells 9.0'
+        project['version'] = version
         project['installFolder'] = '{localappdata}\\Westminster Chimes and Carillon Bells 9.0'
         project['files'] = [str((source/entry.filename).relative_to(root)) for entry in files]
         project_path.write_text(json.dumps(project, indent=2)+'\n', encoding='utf-8')
@@ -62,7 +65,7 @@ for runtime, folder in [('win-x86', '32-bit'), ('win-x64', '64-bit')]:
                   '   folder such as E:\\V9. Let the assistant create that folder.\n'
                   '   To go back, follow the guide for your original version. Clicking the\n'
                   '   old program alone does not restore its earlier database.')
-        instructions = f'''Westminster Chimes and Carillon Bells 9.0
+        instructions = f'''Westminster Chimes and Carillon Bells {version}
 
 {kind.replace('_', ' ')} - {'32' if runtime == 'win-x86' else '64'}-bit Windows
 

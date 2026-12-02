@@ -6,7 +6,7 @@ namespace Carillon;
 public partial class App : Application
 {
     internal const string ProductName = "Westminster Chimes and Carillon Bells";
-    internal const string ProductTitle = ProductName + " v9.0";
+    internal const string ProductTitle = ProductName + " v9.0.1";
 
     public App()
     {

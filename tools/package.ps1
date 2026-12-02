@@ -8,6 +8,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path -Parent $PSScriptRoot
+$appVersion=([xml](Get-Content -LiteralPath (Join-Path $projectRoot 'CarillonBells.csproj') -Raw)).SelectSingleNode('/Project/PropertyGroup/Version').InnerText
 if($SingleExe) {
     if(!$Runtime){throw 'Choose the Windows runtime for the English single-executable USB package.'}
     if($UsbUpgrade -and ($MusicDirectory -or $StarterDatabase)){
@@ -16,11 +17,12 @@ if($SingleExe) {
     $executable=Get-Item -LiteralPath (Join-Path $projectRoot "export\staging-single-$Runtime\CarillonBells.exe")
     $payload=@{'CarillonBells.exe'=$executable}
     $folders=@('Documentation/')
-    foreach($format in @(@('docs\guides','*.docx'),@('docs\pdf','*.pdf'))) {
+    foreach($format in @(@('docs\guides','docx'),@('docs\pdf','pdf'))) {
         $guideFolder=Join-Path $projectRoot $format[0]
-        $guides=@(Get-ChildItem -LiteralPath $guideFolder -Filter $format[1] -File)
-        if(!$guides.Count){throw "No $($format[1]) guides were found in $guideFolder."}
-        foreach($guide in $guides){$payload["Documentation/$($guide.Name)"]=$guide}
+        foreach($title in @('Quick_Start','User','Engineering','Database_Migration')) {
+            $name="CarillonBells_9_0_${title}_Guide.$($format[1])"
+            $payload["Documentation/$name"]=Get-Item -LiteralPath (Join-Path $guideFolder $name)
+        }
     }
 
     $packageKind='Upgrade'
@@ -112,7 +114,7 @@ New-Item -ItemType Directory -Path (Join-Path $stage 'docs\guides'),(Join-Path $
 Get-ChildItem -LiteralPath (Join-Path $projectRoot 'docs\guides') -Filter '*.docx' -File | Copy-Item -Destination (Join-Path $stage 'docs\guides')
 Get-ChildItem -LiteralPath (Join-Path $projectRoot 'docs\pdf') -Filter '*.pdf' -File | Copy-Item -Destination (Join-Path $stage 'docs\pdf')
 $files=Get-ChildItem -LiteralPath $stage -File -Recurse | Where-Object {$_.FullName -ne (Join-Path $stage 'package-manifest.json')} | ForEach-Object {[ordered]@{path=$_.FullName.Substring($stage.Length+1).Replace('\','/');bytes=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}}
-$manifest=[ordered]@{product='Westminster Chimes and Carillon Bells';version='9.0.0-evaluation';runtime=$Runtime;sourceCommit=$SourceCommit;selfContained=$true;singleFile=$false;files=@($files)}
+$manifest=[ordered]@{product='Westminster Chimes and Carillon Bells';version="$appVersion-evaluation";runtime=$Runtime;sourceCommit=$SourceCommit;selfContained=$true;singleFile=$false;files=@($files)}
 $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $stage 'package-manifest.json') -Encoding utf8
 $zip=Join-Path $projectRoot "export\CarillonBells_9_0_Evaluation_$Runtime.zip"
 if(Test-Path -LiteralPath $zip){throw 'The package already exists. Use a new output name or explicitly remove the disposable prior package.'}

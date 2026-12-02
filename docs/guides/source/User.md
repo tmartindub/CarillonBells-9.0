@@ -266,9 +266,9 @@ The sizes in the list are choices to test, because fonts vary in width and longe
 
 ## Restore or move your font choice
 
-Your preferred font may need another look when the USB is moved to a computer with a different display or scaling setting. The saved choice travels with the installation, and the default appearance gives you a familiar starting point if you want to choose again.
+Your saved font travels with the portable installation. If you move to a computer with a different display or scaling setting, run **Check every page** to confirm it still fits.
 
-Click **Restore defaults** whenever you want to return to the original appearance. A saved font choice travels with the portable installation and is checked again at startup and when the main window's display scaling changes; if it no longer fits, the program restores **Original** and explains why. Review the **Fonts** page on the computer that will actually run the bells to confirm the choice there.
+On restart, the app restores your saved font and size. If it cannot use the saved setting, it returns to **Original** and records the reason in **Log**. You can also click **Restore defaults** at any time to return to the original appearance.
 
 # Open Help and close the program
 

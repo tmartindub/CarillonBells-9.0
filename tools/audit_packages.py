@@ -6,6 +6,7 @@ import hashlib
 import json
 import struct
 import zipfile
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -24,9 +25,11 @@ def machine(data):
     assert data[offset:offset+4] == b'PE\0\0'
     return struct.unpack_from('<H', data, offset+4)[0]
 
+version = ET.parse(root/'CarillonBells.csproj').findtext('./PropertyGroup/Version')
 guides = {}
-for folder, pattern in [('docs/guides', '*.docx'), ('docs/pdf', '*.pdf')]:
-    for path in (args.guides if args.guides else root/folder).glob(pattern):
+for folder, suffix in [('docs/guides', 'docx'), ('docs/pdf', 'pdf')]:
+    for title in ('Quick_Start', 'User', 'Engineering', 'Database_Migration'):
+        path = (args.guides or root/folder)/f'CarillonBells_9_0_{title}_Guide.{suffix}'
         guides['Documentation/'+path.name] = path.read_bytes()
 assert len(guides) == 8
 
@@ -85,6 +88,7 @@ for runtime, folder, expected in [('win-x86', '32-bit', 0x14c), ('win-x64', '64-
             for name, expected_data in payload.items():
                 assert embedded.read(name) == expected_data, (setup.name, name)
             assert project['productName'] == 'Westminster Chimes and Carillon Bells 9.0'
+            assert project['version'] == version
             assert 'USB New Install Package' not in project['installFolder']
         results.append({'runtime': runtime, 'kind': kind, 'file': str(path.relative_to(root)), 'bytes': path.stat().st_size,
                         'sha256': sha(path.read_bytes()), 'setup': str(setup.relative_to(root)), 'setupSha256': sha(setup.read_bytes()),
@@ -92,7 +96,7 @@ for runtime, folder, expected in [('win-x86', '32-bit', 0x14c), ('win-x64', '64-
                         'applicationSha256': sha((release/'CarillonBells.exe').read_bytes()),
                         'migrationSha256': sha((release/'CarillonMigration.exe').read_bytes()),
                         'verification': 'PASS PE architecture, portable and installer ZIP CRCs, current guides, instructions and matching individual direct-install Setup files'})
-manifest = {'version': '9.0.0', 'sourceCommit': args.source_commit, 'packages': results,
+manifest = {'version': version, 'sourceCommit': args.source_commit, 'packages': results,
             'productionPromotionApproved': False, 'publicationStatus': 'Local only; do not push or publish without Tommy approval'}
 if args.installer_source_commit:
     manifest['installerSourceCommit'] = args.installer_source_commit

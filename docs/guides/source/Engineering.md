@@ -92,7 +92,7 @@ The checks cover song values, administration tabs and rows, visible and masked p
 
 **Apply checked font** rechecks current data, writes `data\fonts.json` through a temporary sibling and atomic replacement, and updates the active resources. Its confirmation names the font and size and states that they are already saved, with the Fonts report and `ResultLabel` retaining that status; changing the candidate invalidates the previous approval, and pending administration edits must be resolved before checking.
 
-Startup and main-window DPI changes revalidate a saved custom choice, restoring **Original** with a notice if it no longer fits. **Original** at size 18 remains the reset path, but these appearance checks do not replace deployment testing at other physical display densities.
+Startup reads the saved family and size from `data\fonts.json` and applies the shared XAML resources before constructing the main window. The full layout check runs when you apply a new choice. If startup cannot use the saved setting, it restores **Original** at size 18, keeps the preference on disk, and records the reason in the log.
 
 # Scheduling and maintenance
 
