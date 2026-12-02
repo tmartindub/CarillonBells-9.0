@@ -51,7 +51,7 @@ The production pages use Google Analytics G-GPWCTFRF87 and floating GTranslate.
 The current canonical PDFs include Tommy's manually revised Quick Start guide.
 The two approved MP3 samples are supplied under assets/audio.
 
-The four public downloads are Installer ZIPs attached to the v9.0.0 release in
+The four public downloads are Installer ZIPs attached to the v9.0.1 release in
 https://github.com/tmartindub/CarillonBells-9.0. The download cards provide SHA-256
 checksums; source distributions/SHA256SUMS.txt records the same values. Portable
 ZIPs under export/32-bit and export/64-bit remain installer build inputs and are
@@ -76,3 +76,7 @@ Installer checksums were refreshed; the application binaries remain unchanged.
 ## Engineering Guide refresh November 27 2026
 
 The website PDF and release downloads use the approved Engineering Guide revision. The download cards and SHA256SUMS.txt list the checksums for the refreshed installers.
+
+## Version 9.0.1 December 1 2026
+
+The download cards point to the four v9.0.1 installers and show their SHA-256 checksums. The revised User and Engineering Guides describe saved font restore and the checks performed when a new font is applied.
